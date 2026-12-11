@@ -770,6 +770,94 @@ const DETETIVE_DO_PENSAMENTO: Jogo = {
     "Reescrever um pensamento não apaga o que você sentiu, e não é pra apagar mesmo. É um treino: quanto mais você investiga, menos automático ele fica. Vale levar essa investigação pra sessão.",
 };
 
+// Registro de pensamentos no formato clássico da TCC (situação, pensamento
+// automático, emoção, resposta alternativa, resultado), com redação própria
+// — a folha do Beck Institute é protegida, a técnica não. Diferente do
+// Detetive do Pensamento, mede a crença e a emoção antes e depois (0 a 10),
+// que é o que permite ao psicólogo ver o efeito do exercício.
+const REGISTRO_DE_PENSAMENTOS: Jogo = {
+  slug: "registro-de-pensamentos",
+  nome: "Registro de Pensamentos",
+  publico: "adultos",
+  temas: ["Autorreflexão", "Ansiedade", "Humor"],
+  descricao:
+    "Anote uma situação difícil, o pensamento que veio e o quanto ele pesou — antes e depois de olhar para ele com outros olhos.",
+  duracao: "10 min",
+  cor: "roxo",
+  icone: "brain",
+  abertura:
+    "Pense num momento recente em que seu humor mudou de repente — ficou ansiosa(o), triste, irritada(o). Vamos registrar o que aconteceu e o que passou pela sua cabeça, e medir o quanto isso pesou antes e depois.",
+  passos: [
+    {
+      tipo: "texto",
+      id: "situacao",
+      pergunta: "Qual foi a situação?",
+      ajuda: "Onde você estava, com quem, o que estava acontecendo. Também vale um pensamento ou lembrança que surgiu do nada.",
+      longo: true,
+      placeholder: "Eu estava...",
+    },
+    {
+      tipo: "texto",
+      id: "pensamento",
+      pergunta: "Que pensamento passou pela sua cabeça?",
+      ajuda: "Escreva do jeito que veio, mesmo que pareça exagerado. Se vieram vários, destaque o que mais pesou.",
+      longo: true,
+      placeholder: "Eu pensei...",
+    },
+    {
+      tipo: "escala",
+      id: "crenca-antes",
+      pergunta: "Na hora, o quanto você acreditou nesse pensamento?",
+      rotuloMin: "Nada",
+      rotuloMax: "Totalmente",
+      itens: [{ chave: "crenca", rotulo: "Quanto acreditei" }],
+    },
+    {
+      tipo: "selecao",
+      id: "emocoes",
+      pergunta: "Que emoções você sentiu?",
+      ajuda: "Escolha até três.",
+      opcoes: ["Ansiedade", "Medo", "Tristeza", "Raiva", "Culpa", "Vergonha", "Frustração", "Solidão", "Desânimo"],
+      maxEscolhas: 3,
+    },
+    {
+      tipo: "escala",
+      id: "emocao-antes",
+      pergunta: "Qual foi a intensidade da emoção mais forte?",
+      rotuloMin: "Fraca",
+      rotuloMax: "A mais forte possível",
+      itens: [{ chave: "intensidade", rotulo: "Intensidade" }],
+    },
+    {
+      tipo: "texto",
+      id: "resposta-alternativa",
+      pergunta: "Olhando com calma, que outra forma de ver essa situação existe?",
+      ajuda:
+        "Algumas perguntas ajudam: que fatos apoiam o pensamento e quais vão contra? Existe outra explicação? O que de mais realista pode acontecer? O que você diria a um amigo nessa situação?",
+      longo: true,
+      placeholder: "Outra forma de ver é...",
+    },
+    {
+      tipo: "escala",
+      id: "crenca-depois",
+      pergunta: "E agora, o quanto você acredita no pensamento do início?",
+      rotuloMin: "Nada",
+      rotuloMax: "Totalmente",
+      itens: [{ chave: "crenca", rotulo: "Quanto acredito agora" }],
+    },
+    {
+      tipo: "escala",
+      id: "emocao-depois",
+      pergunta: "E a emoção mais forte, como está agora?",
+      rotuloMin: "Fraca",
+      rotuloMax: "A mais forte possível",
+      itens: [{ chave: "intensidade", rotulo: "Intensidade agora" }],
+    },
+  ],
+  fechamento:
+    "Registrar já é metade do trabalho: tirar o pensamento da cabeça e pôr no papel ajuda a enxergá-lo de fora. Se os números baixaram, ótimo; se não, também é informação valiosa para levar à sessão.",
+};
+
 // =========================================================
 // Casais e relações
 // =========================================================
@@ -914,6 +1002,7 @@ export const JOGOS_DISPONIVEIS: Jogo[] = [
   RODA_DA_VIDA,
   CADERNO_DAS_COISAS_BOAS,
   DETETIVE_DO_PENSAMENTO,
+  REGISTRO_DE_PENSAMENTOS,
   MAPA_DAS_RELACOES,
   COMO_EU_FALO_QUANDO_DOI,
 ];
