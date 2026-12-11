@@ -39,6 +39,9 @@ function resumoResposta(resposta: RespostaEscala): { rotulo: string; tom: Tom } 
   if (escala.dominios) {
     return { rotulo: r.faixa, tom: r.faixa.startsWith("Sintomatologia") ? "atencao" : "neutro" };
   }
+  if (escala.regraConjunta) {
+    return { rotulo: r.faixa, tom: r.positivo ? "atencao" : "neutro" };
+  }
   if (escala.subescalas) {
     // "atencao" se qualquer subescala (Depressão/Ansiedade/Estresse na
     // DASS-21) cair em "Moderado" ou pior — as três são independentes, uma

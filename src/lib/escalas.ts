@@ -27,7 +27,9 @@ export type EscalaSlug =
   | "ybocs"
   | "aq10"
   | "ear"
-  | "ecap";
+  | "ecap"
+  | "hcl32"
+  | "mdq";
 
 export type OpcaoLikert = { valor: number; label: string; descricao: string };
 
@@ -49,6 +51,11 @@ export type ItemLikert = {
    * com as opções literais, sem sinal nenhum de que o item é invertido.
    */
   reverso?: boolean;
+  /** Pergunta de contexto do instrumento (ex.: duração e impacto no HCL-32):
+   *  respondida e mostrada ao psicólogo, mas fora do total. */
+  foraDaSoma?: boolean;
+  /** Título mostrado acima do item no formulário, abrindo uma seção. */
+  secao?: string;
 };
 
 export type FaixaLikert = { min: number; max: number; label: string };
@@ -94,6 +101,18 @@ export type EscalaLikert = {
     multiplicador: number;
     faixas: FaixaLikert[];
   }[];
+  /**
+   * Rastreio positivo só quando o total atinge o mínimo E cada condição de
+   * item (de fora da soma) também é atendida — ex.: MDQ, que exige 7+ "sim"
+   * E sintomas ao mesmo tempo E prejuízo moderado/grave. Substitui "faixas"
+   * na classificação.
+   */
+  regraConjunta?: {
+    totalMinimo: number;
+    condicoes: { itemId: string; minimo: number }[];
+    positivo: string;
+    negativo: string;
+  };
 };
 
 export type ItemCssrs = { id: string; texto: string };
@@ -1583,6 +1602,250 @@ export const ECAP: EscalaLikert = {
   },
 };
 
+// HCL-32 VB — Hypomania Checklist-32 (Angst et al., 2005, J Affect Disord
+// 88:217-233), versão brasileira. Texto transcrito do "Anexo B — Versão
+// final do HCL-32 VB" da tese de validação brasileira (Soares et al.)
+// enviada pela psicóloga. Únicas mudanças: ortografia do Acordo de 2009
+// ("idéias", "freqüentemente", "tranqüilizantes") e a pergunta 8 (número de
+// dias "para cima" no último ano), que pede um número livre e não cabe no
+// formato de opções — fica para a entrevista.
+//
+// Só os 32 itens da pergunta 3 somam (sim = 1; total 0-32). As demais
+// perguntas são contexto clínico (foraDaSoma) e aparecem ao psicólogo.
+//
+// RESSALVA: o anexo não traz ponto de corte. O 14 abaixo é o do estudo
+// original (Angst et al., 2005); a validação brasileira pode recomendar
+// outro valor — conferir na tese e ajustar "faixas"/"corte" se for o caso.
+const OPCOES_IMPACTO_HCL: OpcaoLikert[] = [
+  { valor: 0, label: "Nenhum impacto", descricao: "" },
+  { valor: 1, label: "Positivo", descricao: "" },
+  { valor: 2, label: "Negativo", descricao: "" },
+  { valor: 3, label: "Positivo e negativo", descricao: "" },
+];
+
+const ITENS_HCL32 = [
+  "Preciso de menos sono.",
+  "Eu me sinto com mais energia e mais ativo(a).",
+  "Fico mais autoconfiante.",
+  "Me entusiasmo mais com meu trabalho.",
+  "Fico mais sociável (faço mais ligações telefônicas, saio mais).",
+  "Quero viajar ou viajo mais.",
+  "Tenho tendência a dirigir mais rápido ou a me arriscar mais enquanto dirijo.",
+  "Gasto mais ou gasto dinheiro demais.",
+  "Me arrisco mais em minha vida diária (no meu trabalho e/ou outras atividades).",
+  "Fico mais ativo(a) fisicamente (esporte, etc.).",
+  "Planejo mais atividades e projetos.",
+  "Tenho mais ideias, fico mais criativo(a).",
+  "Fico menos tímido(a) ou inibido(a).",
+  "Uso roupas/maquiagem mais coloridas e extravagantes.",
+  "Quero me encontrar ou de fato me encontro com mais pessoas.",
+  "Fico mais interessado(a) em sexo e/ou tenho desejo sexual aumentado.",
+  "Paquero mais e/ou fico mais ativo(a) sexualmente.",
+  "Falo mais.",
+  "Penso mais rápido.",
+  "Faço mais piadas ou trocadilhos quando falo.",
+  "Eu me distraio com mais facilidade.",
+  "Eu me envolvo em muitas coisas novas.",
+  "Meus pensamentos pulam de assunto rapidamente.",
+  "Faço coisas mais rapidamente e/ou com maior facilidade.",
+  "Fico mais impaciente e/ou fico irritado(a) mais facilmente.",
+  "Posso ser cansativo(a) ou irritante para os outros.",
+  "Eu me envolvo em mais discussões e disputas.",
+  "Meu humor fica melhor, mais otimista.",
+  "Bebo mais café.",
+  "Fumo mais cigarros.",
+  "Bebo mais álcool.",
+  "Uso mais drogas (sedativos, tranquilizantes, estimulantes, entre outros).",
+];
+
+export const HCL32: EscalaLikert = {
+  tipo: "likert",
+  slug: "hcl32",
+  nome: "HCL-32 (hipomania)",
+  descricaoCurta:
+    "Escala de Auto-Avaliação de Hipomania, versão brasileira — rastreio de períodos de humor “para cima” (32 itens de sim/não, mais perguntas de contexto). Rastreio, não diagnóstico.",
+  instrucao:
+    "Em diferentes períodos durante a vida todos sentem mudanças ou oscilações em energia, atividade e humor (“altos e baixos” ou “para cima e para baixo”). O objetivo deste questionário é avaliar as características dos períodos “altos” ou “para cima”.",
+  opcoes: OPCOES_SIM_NAO,
+  itens: [
+    {
+      id: "hoje",
+      secao: "Antes de tudo",
+      texto: "Como você está se sentindo hoje, comparando com seu estado normal?",
+      foraDaSoma: true,
+      opcoes: [
+        "Muito pior do que o normal",
+        "Pior que o normal",
+        "Um pouco pior que o normal",
+        "Nem pior nem melhor que o normal",
+        "Um pouco melhor que o normal",
+        "Melhor que o normal",
+        "Muito melhor que o normal",
+      ].map((label, valor) => ({ valor, label, descricao: "" })),
+    },
+    {
+      id: "normalmente",
+      texto:
+        "Como você é normalmente, comparado com outras pessoas? Independente de como você se sente hoje: comparando com outras pessoas, meus níveis de atividade, energia e humor…",
+      foraDaSoma: true,
+      opcoes: [
+        "…sempre são mais para estáveis e equilibrados",
+        "…geralmente são maiores",
+        "…geralmente são menores",
+        "…frequentemente passo por períodos de altos e baixos",
+      ].map((label, valor) => ({ valor, label, descricao: "" })),
+    },
+    ...ITENS_HCL32.map((texto, i) => ({
+      id: `q${i + 1}`,
+      texto,
+      ...(i === 0
+        ? {
+            secao:
+              "Tente lembrar de um período em que você esteve num estado “para cima”. Como você se sentia na época? Responda a todas estas questões, independente do seu estado atual. Em tal estado:",
+          }
+        : {}),
+    })),
+    {
+      id: "impacto_familia",
+      secao: "Impacto dos seus “altos” em vários aspectos de sua vida",
+      texto: "Vida familiar",
+      foraDaSoma: true,
+      opcoes: OPCOES_IMPACTO_HCL,
+    },
+    { id: "impacto_social", texto: "Vida social", foraDaSoma: true, opcoes: OPCOES_IMPACTO_HCL },
+    { id: "impacto_trabalho", texto: "Trabalho", foraDaSoma: true, opcoes: OPCOES_IMPACTO_HCL },
+    { id: "impacto_recreacao", texto: "Recreação", foraDaSoma: true, opcoes: OPCOES_IMPACTO_HCL },
+    {
+      id: "reacao",
+      secao: "Sobre os seus “altos”",
+      texto: "Como as pessoas próximas a você reagiram ou comentaram seus “altos”?",
+      foraDaSoma: true,
+      opcoes: [
+        "Positivamente (encorajando ou apoiando)",
+        "Neutros",
+        "Negativamente (preocupadas, aborrecidas, irritadas, críticas)",
+        "Positivamente e negativamente",
+        "Nenhuma reação",
+      ].map((label, valor) => ({ valor, label, descricao: "" })),
+    },
+    {
+      id: "duracao",
+      texto: "Via de regra, qual foi a duração de seus “altos” (em média)?",
+      foraDaSoma: true,
+      opcoes: ["1 dia", "2 – 3 dias", "4 – 7 dias", "Maior que 1 semana", "Maior que 1 mês", "Não posso julgar / não sei"].map(
+        (label, valor) => ({ valor, label, descricao: "" })
+      ),
+    },
+    {
+      id: "ultimo_ano",
+      texto: "Você sentiu tais “altos” durante o último ano?",
+      foraDaSoma: true,
+      opcoes: OPCOES_SIM_NAO,
+    },
+  ],
+  faixas: [
+    { min: 0, max: 13, label: "Abaixo do ponto de corte" },
+    { min: 14, max: 32, label: "Acima do ponto de corte — sugere investigar hipomania" },
+  ],
+  corte: {
+    valor: 14,
+    rotulo:
+      "14+ “sim” na pergunta 3 (corte do estudo original, Angst et al., 2005) — rastreio; o diagnóstico de transtorno bipolar exige avaliação clínica",
+  },
+};
+
+// MDQ — Mood Disorder Questionnaire (Hirschfeld, Williams, Spitzer et al.,
+// 2000, Am J Psychiatry 157:1873-1875). Regra de correção da folha oficial:
+// positivo se 7+ "sim" na pergunta 1 E "sim" na pergunta 2 E prejuízo
+// "moderado" ou "grave" na pergunta 3 (ver regraConjunta). Perguntas 4 e 5
+// (histórico familiar e diagnóstico prévio) não entram na regra.
+//
+// RESSALVA: a folha recebida era a versão oficial em INGLÊS. O texto abaixo
+// é tradução própria, fiel ao original item a item, e não a redação da
+// validação brasileira (Castelo et al., 2010). Com essa versão em mãos, vale
+// substituir pela redação exata dela.
+export const MDQ: EscalaLikert = {
+  tipo: "likert",
+  slug: "mdq",
+  nome: "MDQ (transtorno bipolar)",
+  descricaoCurta:
+    "Questionário de Transtornos do Humor — rastreio de transtorno do espectro bipolar, 13 perguntas de sim/não mais 4 de contexto. Rastreio, não diagnóstico.",
+  instrucao: "Marque a resposta que melhor se aplica a você. Responda a cada pergunta da melhor forma que puder.",
+  opcoes: OPCOES_SIM_NAO,
+  itens: [
+    "…você se sentiu tão bem ou tão acelerada(o) que outras pessoas acharam que você não estava no seu normal, ou ficou tão acelerada(o) que se meteu em problemas?",
+    "…você ficou tão irritada(o) que gritou com as pessoas ou começou brigas ou discussões?",
+    "…você se sentiu muito mais autoconfiante que o normal?",
+    "…você dormiu muito menos que o normal e não sentiu falta do sono?",
+    "…você ficou muito mais falante ou falou muito mais rápido que o normal?",
+    "…os pensamentos corriam pela sua cabeça ou você não conseguia desacelerar a mente?",
+    "…você se distraía tão facilmente com as coisas ao redor que tinha dificuldade de se concentrar ou de manter o foco?",
+    "…você teve muito mais energia que o normal?",
+    "…você ficou muito mais ativa(o) ou fez muito mais coisas que o normal?",
+    "…você ficou muito mais sociável ou expansiva(o) que o normal — por exemplo, telefonou para amigos no meio da noite?",
+    "…você ficou muito mais interessada(o) em sexo que o normal?",
+    "…você fez coisas incomuns para você, ou que outras pessoas poderiam achar exageradas, imprudentes ou arriscadas?",
+    "…gastar dinheiro trouxe problemas para você ou para a sua família?",
+  ]
+    .map(
+      (texto, i): ItemLikert => ({
+        id: `q${i + 1}`,
+        texto,
+        ...(i === 0 ? { secao: "Já houve algum período em que você não estava como de costume e…" } : {}),
+      })
+    )
+    .concat([
+      {
+        id: "mesmo_periodo",
+        secao: "Sobre essas experiências",
+        texto: "Se você respondeu SIM a mais de uma das perguntas acima, várias delas já aconteceram no mesmo período?",
+        foraDaSoma: true,
+        opcoes: OPCOES_SIM_NAO,
+      },
+      {
+        id: "problema",
+        texto:
+          "Quanto problema alguma dessas coisas causou a você — como não conseguir trabalhar; ter problemas familiares, financeiros ou legais; entrar em discussões ou brigas?",
+        foraDaSoma: true,
+        opcoes: [
+          { valor: 0, label: "Nenhum problema", descricao: "" },
+          { valor: 1, label: "Problema leve", descricao: "" },
+          { valor: 2, label: "Problema moderado", descricao: "" },
+          { valor: 3, label: "Problema grave", descricao: "" },
+        ],
+      },
+      {
+        id: "familia",
+        texto:
+          "Algum parente de sangue seu (filhos, irmãos, pais, avós, tios) teve doença maníaco-depressiva ou transtorno bipolar?",
+        foraDaSoma: true,
+        opcoes: OPCOES_SIM_NAO,
+      },
+      {
+        id: "diagnostico",
+        texto: "Algum profissional de saúde já disse que você tem doença maníaco-depressiva ou transtorno bipolar?",
+        foraDaSoma: true,
+        opcoes: OPCOES_SIM_NAO,
+      },
+    ]),
+  // Classificado por regraConjunta, não por faixas.
+  faixas: [],
+  corte: {
+    valor: 7,
+    rotulo:
+      "Positivo com 7+ “sim” na pergunta 1, sintomas no mesmo período e prejuízo moderado/grave (Hirschfeld et al., 2000) — indica avaliação para transtorno bipolar, não é diagnóstico",
+  },
+  regraConjunta: {
+    totalMinimo: 7,
+    condicoes: [
+      { itemId: "mesmo_periodo", minimo: 1 },
+      { itemId: "problema", minimo: 2 },
+    ],
+    positivo: "Rastreio positivo — indica avaliação para transtorno do espectro bipolar",
+    negativo: "Rastreio negativo",
+  },
+};
+
 export const ESCALAS_DISPONIVEIS: Escala[] = [
   CSSRS,
   PHQ9,
@@ -1599,6 +1862,8 @@ export const ESCALAS_DISPONIVEIS: Escala[] = [
   AQ10,
   EAR,
   ECAP,
+  HCL32,
+  MDQ,
 ];
 
 export type EscalaIndisponivel = {
@@ -1711,6 +1976,8 @@ export type ResultadoLikert = {
    *  x multiplicador) e a própria faixa de gravidade, sem se combinar com
    *  as outras. */
   porSubescala?: { nome: string; total: number; faixa: string; elevado: boolean }[];
+  /** Só com EscalaLikert.regraConjunta. */
+  positivo?: boolean;
 };
 
 /** Maior valor de pontuação que uma das opções de resposta pode valer —
@@ -1745,6 +2012,7 @@ export function calcularLikert(
   respostas: RespostaLikert
 ): ResultadoLikert {
   const total = escala.itens.reduce((soma, item) => {
+    if (item.foraDaSoma) return soma;
     const pontos = pontosDoItem(escala, item, respostas);
     // AQ-10: cada item vale 1 ou 0 conforme a resposta cair de um lado do
     // meio da escala (ver EscalaLikert.limiarBinario) — o total 0-10 é o que
@@ -1810,6 +2078,14 @@ export function calcularLikert(
       alertaRisco: false,
       porSubescala,
     };
+  }
+
+  if (escala.regraConjunta) {
+    const regra = escala.regraConjunta;
+    const positivo =
+      total >= regra.totalMinimo &&
+      regra.condicoes.every((c) => (respostas[c.itemId] ?? -1) >= c.minimo);
+    return { total, faixa: positivo ? regra.positivo : regra.negativo, alertaRisco: false, positivo };
   }
 
   const faixa = escala.faixas.find((f) => total >= f.min && total <= f.max);
