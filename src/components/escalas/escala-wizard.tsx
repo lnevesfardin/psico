@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { CheckCircle2, Phone, ShieldAlert } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { enviarRespostaEscala } from "@/lib/respostas-escala-client";
@@ -58,8 +58,11 @@ function LikertForm({
         // <p> normal como "rótulo" em vez de <legend> evita esse corte;
         // aria-label no fieldset mantém a acessibilidade (leitor de tela
         // ainda anuncia a pergunta ao entrar no grupo de opções).
+        <Fragment key={item.id}>
+        {item.secao && (
+          <h3 className="pt-2 text-sm font-semibold text-zinc-900 dark:text-white">{item.secao}</h3>
+        )}
         <fieldset
-          key={item.id}
           aria-label={`${i + 1}. ${item.texto}`}
           className="rounded-xl border border-zinc-100 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
         >
@@ -80,6 +83,7 @@ function LikertForm({
             ))}
           </div>
         </fieldset>
+        </Fragment>
       ))}
 
       {escala.itemExtra && (

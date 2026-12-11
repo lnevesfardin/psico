@@ -275,6 +275,28 @@ export const APRESENTACAO: Record<EscalaSlug, ActivityPresentation> = {
     iconType: "heart",
     categoria: "Transtornos alimentares",
   },
+  hcl32: {
+    title: "Seus períodos de mais energia",
+    description:
+      "Perguntas sobre fases em que você se sentiu “para cima” — com mais energia, ideias ou ânimo que o normal — e como elas afetaram sua vida. Não há resposta certa ou errada.",
+    instrumento: "HCL-32 (Escala de Auto-Avaliação de Hipomania)",
+    estimatedTime: "5-10 min",
+    tags: ["Bem-estar", "Humor"],
+    themeColor: "laranja",
+    iconType: "brain",
+    categoria: "Depressão e humor",
+  },
+  mdq: {
+    title: "Altos e baixos do humor",
+    description:
+      "Dezessete perguntas de sim ou não sobre períodos em que você não estava como de costume — com muito mais energia, menos sono ou mais agitação. Responda pensando na sua vida toda.",
+    instrumento: "MDQ (Questionário de Transtornos do Humor)",
+    estimatedTime: "3-5 min",
+    tags: ["Bem-estar", "Humor"],
+    themeColor: "azul",
+    iconType: "brain",
+    categoria: "Depressão e humor",
+  },
 };
 
 /**
