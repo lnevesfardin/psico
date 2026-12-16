@@ -2249,9 +2249,23 @@ alter table respostas_escala
 -- Mesmo motivo do drop+add em profiles_role_check: o "check" inline do
 -- create table só vale pra banco criado do zero. Nome padrão do Postgres pra
 -- constraint de coluna sem nome explícito é "<tabela>_<coluna>_check".
+-- Fonte única das escalas aceitas pelo banco (constraints e funções abaixo).
+-- Escala nova em src/lib/escalas.ts precisa entrar aqui também, senão o
+-- link e a resposta dela são recusados com "Escala inválida".
+create or replace function escala_valida(p_escala text)
+returns boolean
+language sql
+immutable
+as $$
+  select p_escala in (
+    'cssrs', 'phq9', 'phq2', 'gad7', 'snap-iv', 'srq20', 'gds15', 'epds',
+    'dass21', 'pss10', 'ocir', 'ybocs', 'aq10', 'ear', 'ecap', 'hcl32', 'mdq'
+  );
+$$;
+
 alter table respostas_escala drop constraint if exists respostas_escala_escala_check;
 alter table respostas_escala add constraint respostas_escala_escala_check
-  check (escala in ('cssrs', 'phq9', 'phq2', 'gad7', 'snap-iv', 'srq20', 'gds15', 'epds', 'dass21', 'pss10', 'ocir', 'ybocs', 'aq10'));
+  check (escala_valida(escala));
 
 create index if not exists respostas_escala_psicologo_id_idx
   on respostas_escala (psicologo_id, created_at desc);
@@ -2304,7 +2318,7 @@ create index if not exists convites_escala_paciente_idx
 
 alter table convites_escala drop constraint if exists convites_escala_escala_check;
 alter table convites_escala add constraint convites_escala_escala_check
-  check (escala in ('cssrs', 'phq9', 'phq2', 'gad7', 'snap-iv', 'srq20', 'gds15', 'epds', 'dass21', 'pss10', 'ocir', 'ybocs', 'aq10'));
+  check (escala_valida(escala));
 
 alter table convites_escala enable row level security;
 
@@ -2350,7 +2364,7 @@ begin
     raise exception 'Paciente não encontrado';
   end if;
 
-  if p_escala not in ('cssrs', 'phq9', 'phq2', 'gad7', 'snap-iv', 'srq20', 'gds15', 'epds', 'dass21', 'pss10', 'ocir', 'ybocs', 'aq10') then
+  if not escala_valida(p_escala) then
     raise exception 'Escala inválida';
   end if;
 
@@ -2425,7 +2439,7 @@ begin
     end if;
   end if;
 
-  if p_escala not in ('cssrs', 'phq9', 'phq2', 'gad7', 'snap-iv', 'srq20', 'gds15', 'epds', 'dass21', 'pss10', 'ocir', 'ybocs', 'aq10') then
+  if not escala_valida(p_escala) then
     raise exception 'Escala inválida';
   end if;
 
